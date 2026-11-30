@@ -1,7 +1,9 @@
-# qbzd — daemon-only .deb. Upstream's own nfpm config ships the GUI binary in
-# the same package; see the README for the comparison.
+# qbzd — daemon-only .deb, and the Arch package repackaged from it. Upstream's
+# own nfpm config ships the GUI binary in the same package; see the README for
+# the comparison.
 #
-# Env from scripts/build-qbzd-deb.sh: QBZD_VERSION, QBZD_ARCH, QBZD_LIBC_MIN.
+# Env from scripts/build-qbzd-deb.sh or scripts/repackage-arch.sh:
+# QBZD_VERSION, QBZD_ARCH, and QBZD_LIBC_MIN (deb only).
 # contents[].src are relative — nfpm runs from the staging dir, so src needs no
 # interpolation.
 
@@ -35,6 +37,10 @@ contents:
     dst: /usr/share/bash-completion/completions/qbzd
   - src: ./completions/qbzd.zsh
     dst: /usr/share/zsh/vendor-completions/_qbzd
+    packager: deb
+  - src: ./completions/qbzd.zsh
+    dst: /usr/share/zsh/site-functions/_qbzd
+    packager: archlinux
   - src: ./completions/qbzd.fish
     dst: /usr/share/fish/vendor_completions.d/qbzd.fish
 
@@ -42,6 +48,10 @@ contents:
     dst: /usr/share/doc/qbzd/README.md
   - src: ./LICENSE
     dst: /usr/share/doc/qbzd/copyright
+    packager: deb
+  - src: ./LICENSE
+    dst: /usr/share/licenses/qbzd/LICENSE
+    packager: archlinux
 
 overrides:
   deb:
@@ -72,6 +82,15 @@ overrides:
       - qbz
     provides:
       - qbzd
+  archlinux:
+    depends:
+      - alsa-lib
+      - gcc-libs
+      - glibc
+      # By soname, not `openssl`: that package is OpenSSL 4 now, which the
+      # binary cannot load. These resolve to openssl-3.
+      - libssl.so=3-64
+      - libcrypto.so=3-64
 
 deb:
   # xz rather than zstd: every reprepro version handles it, and 9 MB either way.
