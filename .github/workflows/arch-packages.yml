@@ -1,0 +1,94 @@
+# Arch packages for the existing v2.1.2 release, repackaged from its .debs.
+# Separate from build.yml: nothing is compiled, and no tag or APT reindex is
+# involved. A PR builds and installs them; a manual run on main also attaches
+# them to the release.
+name: Arch packages
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/arch-packages.yml
+      - packaging/nfpm.yaml
+      - scripts/repackage-arch.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Repackage the .debs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install nfpm
+        env:
+          NFPM_VERSION: 2.43.1
+          NFPM_SHA256: 0feddb5c839f3f91638e5ba04fe7f78066ae53ea0f5e8122651f65cba7d8848b
+        run: |
+          curl -fsSL --retry 3 -o /tmp/nfpm.deb \
+            "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_amd64.deb"
+          echo "${NFPM_SHA256}  /tmp/nfpm.deb" | sha256sum -c -
+          sudo dpkg -i /tmp/nfpm.deb
+
+      - name: Repackage
+        run: ./scripts/repackage-arch.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qbzd-arch
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 7
+
+  install:
+    name: Install on ${{ matrix.arch }}
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+            image: archlinux:latest
+          # The official image is x86_64 only; this one is Arch Linux ARM.
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: menci/archlinuxarm:latest
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qbzd-arch
+          path: dist/
+
+      # -Syu: the point is today's Arch, not the day the image was built.
+      - name: Install and smoke test
+        run: |
+          pacman -Syu --noconfirm
+          pacman -U --noconfirm dist/qbzd-*-${{ matrix.arch }}.pkg.tar.zst
+          qbzd --version
+          pacman -Qkk qbzd
+          pacman -R --noconfirm qbzd
+
+  attach:
+    name: Attach to the release
+    needs: install
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qbzd-arch
+          path: dist/
+
+      # No --clobber: a published package is never swapped.
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v2.1.2 dist/*.pkg.tar.zst --repo "${GITHUB_REPOSITORY}"

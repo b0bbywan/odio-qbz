@@ -355,6 +355,26 @@ by default — the same convention as `odio-api`. Without linger the unit stops
 when you log out of SSH and the device disappears from the Qobuz app;
 `qbzd status` warns when linger is off.
 
+### Arch Linux
+
+The v2.1.2 release also carries Arch packages for x86_64 and aarch64
+(Arch Linux ARM); there is no 32-bit one:
+
+```bash
+sudo pacman -U ./qbzd-2.1.2-1-x86_64.pkg.tar.zst
+```
+
+Upstream has shut down and its source tags are gone, so nothing is recompiled:
+`scripts/repackage-arch.sh` unpacks the release's `.deb`s, checked against
+pinned SHA-256 sums, and repackages the same binaries with
+`packaging/nfpm.yaml`. `arch-packages.yml` installs the result on both arches;
+run by hand on `main`, it then attaches the packages to the release.
+
+The binary is linked against OpenSSL 3, while Arch's `openssl` is now OpenSSL 4
+(another soname, other symbol versions, so a symlink does not help). The
+package depends on `libssl.so=3-64` and `libcrypto.so=3-64`, which `openssl-3`
+provides. Moving to OpenSSL 4 would take a rebuild from source.
+
 ## License
 
 The build scripts, Dockerfile and packaging in this repo are licensed under
