@@ -40,13 +40,15 @@ for arch in amd64 arm64; do
   dpkg-deb -x "${deb}" "${root}"
 
   # Back to the layout packaging/nfpm.yaml expects from the builder.
-  install -Dm755 "${root}/usr/bin/qbzd"                                        "${stage}/qbzd"
-  install -Dm644 "${root}/usr/lib/systemd/user/qbzd.service"                   "${stage}/qbzd.service"
-  install -Dm644 "${root}/usr/share/bash-completion/completions/qbzd"          "${stage}/completions/qbzd.bash"
-  install -Dm644 "${root}/usr/share/zsh/vendor-completions/_qbzd"              "${stage}/completions/qbzd.zsh"
-  install -Dm644 "${root}/usr/share/fish/vendor_completions.d/qbzd.fish"       "${stage}/completions/qbzd.fish"
-  install -Dm644 "${root}/usr/share/doc/qbzd/README.md"                        "${stage}/README.md"
-  install -Dm644 "${root}/usr/share/doc/qbzd/copyright"                        "${stage}/LICENSE"
+  # -p keeps the .deb's whole-second mtimes: nfpm rounds a fractional one in the
+  # archive but truncates it in .MTREE, and `pacman -Qkk` reports the mismatch.
+  install -pDm755 "${root}/usr/bin/qbzd"                                        "${stage}/qbzd"
+  install -pDm644 "${root}/usr/lib/systemd/user/qbzd.service"                   "${stage}/qbzd.service"
+  install -pDm644 "${root}/usr/share/bash-completion/completions/qbzd"          "${stage}/completions/qbzd.bash"
+  install -pDm644 "${root}/usr/share/zsh/vendor-completions/_qbzd"              "${stage}/completions/qbzd.zsh"
+  install -pDm644 "${root}/usr/share/fish/vendor_completions.d/qbzd.fish"       "${stage}/completions/qbzd.fish"
+  install -pDm644 "${root}/usr/share/doc/qbzd/README.md"                        "${stage}/README.md"
+  install -pDm644 "${root}/usr/share/doc/qbzd/copyright"                        "${stage}/LICENSE"
 
   # QBZD_LIBC_MIN only appears in the deb override, but nfpm expands them all.
   ( cd "${stage}" \

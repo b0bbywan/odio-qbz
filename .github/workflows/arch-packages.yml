@@ -57,6 +57,9 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
             image: menci/archlinuxarm:latest
+            # pacman's download sandbox cannot apply its Landlock ruleset in
+            # this container. Only that part is off; signatures still apply.
+            pacman_args: --disable-sandbox-filesystem
     container:
       image: ${{ matrix.image }}
     steps:
@@ -68,8 +71,8 @@ jobs:
       # -Syu: the point is today's Arch, not the day the image was built.
       - name: Install and smoke test
         run: |
-          pacman -Syu --noconfirm
-          pacman -U --noconfirm dist/qbzd-*-${{ matrix.arch }}.pkg.tar.zst
+          pacman -Syu --noconfirm ${{ matrix.pacman_args }}
+          pacman -U --noconfirm ${{ matrix.pacman_args }} dist/qbzd-*-${{ matrix.arch }}.pkg.tar.zst
           qbzd --version
           pacman -Qkk qbzd
           pacman -R --noconfirm qbzd
