@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   watch:
-    uses: b0bbywan/odio-ci/.github/workflows/watch-upstream.yml@v1.0.3
+    uses: b0bbywan/odio-ci/.github/workflows/watch-upstream.yml@v1.1.0
     with:
       upstream_repo: vicrodh/qbz
       dry_run: ${{ inputs.dry_run || false }}
